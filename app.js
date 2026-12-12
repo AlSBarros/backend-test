@@ -12,6 +12,7 @@ app.use(express.json());
 
 // CONFIGURAÇÃO: URL base dos microsserviços (SEM /api/login no final)
 const SERVICO_LOGIN_BASE = process.env.URL_LOGIN || 'http://localhost:3002';
+const SERVICO_FILMES_BASE = process.env.URL_FILMES || 'http://localhost:3003';
 
 // ==========================================
 // ROTAS DE LOGIN E USUÁRIOS (Repassadas ao back-login)
@@ -82,6 +83,107 @@ app.delete('/api/usuarios/:id', async (req, res) => {
         console.error('Erro ao deletar usuário:', error);
         res.status(502).json({ erro: 'Serviço de Usuários indisponível' });
     }
+});
+
+// ==========================================
+// ROTAS DE FILMES (repassadas ao CRUDFilmes)
+// ==========================================
+
+// 1. Cadastrar filme
+app.post("/api/v1/filmes/cadastrarFilmes", async (req, res) => {
+  const { titulo, diretor, anoLancamento, genero, duracaoMinutos, sinopse } = req.body;
+  if (!(!titulo || !diretor || !anoLancamento || !genero || !duracaoMinutos || !sinopse)) {
+    try {
+      const resposta = await fetch(`${SERVICO_FILMES_BASE}/api/v1/filmes`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(req.body),
+      });
+
+      const dadosFilmes = await resposta.json();
+      res.status(resposta.status).json(dadosFilmes);
+    } catch (error) {
+      console.error("Erro ao cadastrar filme:", error);
+      res.status(502).json({ erro: "Serviço de cadastro de filmes indisponível." });
+    }
+  } else {
+    res.status(400).json({ erro: "Todos os campos devem ser preenchidos!" });
+  }
+});
+
+// 2. Listar todos os filmes
+app.post("/api/v1/filmes/listarFilmes", async (req, res) => {
+  try {
+    const resposta = await fetch(`${SERVICO_FILMES_BASE}/api/v1/filmes`, {
+      method: "GET"
+    });
+
+    const dadosFilmes = await resposta.json();
+    res.status(resposta.status).json(dadosFilmes);
+  } catch (error) {
+    console.error("Erro ao listar filmes:", error);
+    res.status(502).json({ erro: "Serviço de listagem de filmes indisponível." });
+  }
+});
+
+// 3. Listar filme por ID
+app.post("/api/v1/filmes/buscarFilme/:id", async (req, res) => {
+  if (!(!req.params.id)) {
+    try {
+      const resposta = await fetch(`${SERVICO_FILMES_BASE}/api/v1/filmes/${req.params}`, {
+        method: "GET"
+      });
+
+      const dadosFilme = await resposta.json();
+      res.status(resposta.status).json(dadosFilme);
+    } catch (error) {
+      console.error("Erro ao listar filme:", error);
+      res.status(502).json({ erro: "Serviço de listagem de filmes indisponível." });
+    }
+  } else {
+    res.status(400).json({ erro: "Todos os campos devem ser preenchidos!" });
+  }
+});
+
+// 4. Atualizar informações do filme
+app.post("/api/v1/filmes/atualizarFilme/:id", async (req, res) => {
+  const { titulo, diretor, anoLancamento, genero, duracaoMinutos, sinopse } = req.body;
+  if (!(!req.params.id || !titulo || !diretor || !anoLancamento || !genero || !duracaoMinutos || !sinopse)) {
+    try {
+      const resposta = await fetch(`${SERVICO_FILMES_BASE}/api/v1/filmes/${req.params}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(req.body),
+      });
+
+      const dadosFilme = await resposta.json();
+      res.status(resposta.status).json(dadosFilme);
+    } catch (error) {
+      console.error("Erro ao atualizar filme:", error);
+      res.status(502).json({ erro: "Serviço de atualização de dados indisponível." });
+    }
+  } else {
+    res.status(400).json({ erro: "Todos os campos devem ser preenchidos!" });
+  }
+});
+
+// 5. Excluir filme
+app.post("/api/v1/filmes/excluirFilme/:id", async (req, res) => {
+  if (req.params.id) {
+    try {
+      const resposta = await fetch(`${SERVICO_FILMES_BASE}/api/v1/filmes/${req.params}`, {
+        method: "DELETE"
+      });
+
+      const dadosFilme = await resposta.json();
+      res.status(resposta.status).json(dadosFilme);
+    } catch (error) {
+      console.error("Erro ao excluir filme:", error);
+      res.status(502).json({ erro: "Serviço de exclusão de filmes indisponível." });
+    }
+  } else {
+    res.status(400).json({ erro: "Todos os campos devem ser preenchidos!" });
+  }
 });
 
 // Inicialização do Servidor
